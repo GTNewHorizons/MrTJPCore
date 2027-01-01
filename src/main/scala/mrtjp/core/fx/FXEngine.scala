@@ -51,9 +51,11 @@ object FXEngine {
 
   @SubscribeEvent
   def onRenderWorldLast(event: RenderWorldLastEvent) {
+    if (layers.forall(_.isEmpty)) return
+
+    val dim = Minecraft.getMinecraft.theWorld.provider.dimensionId
     val player = Minecraft.getMinecraft.renderViewEntity
     val partialTicks = event.partialTicks
-    val dim = Minecraft.getMinecraft.theWorld.provider.dimensionId
 
     EntityFX.interpPosX =
       player.lastTickPosX + (player.posX - player.lastTickPosX) * partialTicks
@@ -78,10 +80,11 @@ object FXEngine {
   def tickEnd(event: TickEvent.ClientTickEvent) {
     if (event.phase == Phase.END) {
       for (layer <- layers) for (dim <- layer.keys) {
-        layer(dim) = layer(dim).filterNot { p =>
+        val alive = layer(dim).filterNot { p =>
           p.onUpdate()
           p.isDead
         }
+        if (alive.isEmpty) layer -= dim else layer(dim) = alive
       }
     }
   }
